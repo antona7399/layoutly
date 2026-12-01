@@ -19,7 +19,7 @@ depends=(
     'qt6-declarative'
     'qt6-wayland'
     'qqc2-desktop-style'
-    'xkbcommon'
+    'libxkbcommon'
 )
 optdepends=(
     'gnome-shell-extension-appindicator: show the tray icon in GNOME Shell'

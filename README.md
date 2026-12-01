@@ -62,7 +62,7 @@ sudo dnf install https://github.com/antona7399/layoutly/releases/download/v0.2.0
 
 ```sh
 sudo pacman -S --needed base-devel cmake git gtk4 ibus fcitx5 \
-  qt6-base qt6-declarative qqc2-desktop-style xkbcommon
+  qt6-base qt6-declarative qqc2-desktop-style libxkbcommon
 git clone https://github.com/antona7399/layoutly.git
 cd layoutly
 ./bin/install

@@ -35,7 +35,6 @@ cmake --build "$build_dir/fcitx" --parallel
 gcc -std=c11 -Wall -Wextra -I"$source_dir/core" \
     $(pkg-config --cflags gtk4) "$source_dir/gnome/main.c" \
     -L"$build_dir/fcitx" -llayoutly_core \
-    -Wl,-rpath,"/usr/$libdir" \
     $(pkg-config --libs gtk4) \
     -o "$build_dir/layoutly-gnome"
 

@@ -35,7 +35,7 @@ jobs:
               pacman -S --needed --noconfirm \
                 cmake fcitx5 gtk4 hunspell ibus python-gobject \
                 qt6-base qt6-declarative qt6-wayland \
-                qqc2-desktop-style xkbcommon
+                qqc2-desktop-style libxkbcommon
               useradd --create-home builder
               chown -R builder:builder /repo/pkgbuild
               su --preserve-environment builder -s /bin/bash -c \
@@ -67,7 +67,7 @@ jobs:
             bash -euc '
               apt-get update
               DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-                build-essential cmake curl dpkg-dev pkg-config \
+                build-essential ca-certificates cmake curl dpkg-dev pkg-config \
                 libfcitx5core-dev libfcitx5utils-dev libxkbcommon-dev libgtk-4-dev \
                 qt6-base-dev qt6-declarative-dev qt6-wayland-dev \
                 qml6-module-qtquick qml6-module-qtquick-controls \
