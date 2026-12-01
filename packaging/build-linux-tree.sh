@@ -18,18 +18,18 @@ cmake -S "$source_dir/ime/fcitx5" -B "$build_dir/fcitx" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR="$libdir"
-cmake --build "$build_dir/fcitx" --parallel
+cmake --build "$build_dir/fcitx" --parallel "$(nproc)"
 
 (
     cd "$build_dir/qt"
     qmake6 "$source_dir/layoutly.pro"
-    make --jobs
+    make --jobs="$(nproc)"
 )
 
 (
     cd "$build_dir/tray"
     qmake6 "$source_dir/qt/tray.pro"
-    make --jobs
+    make --jobs="$(nproc)"
 )
 
 gcc -std=c11 -Wall -Wextra -I"$source_dir/core" \

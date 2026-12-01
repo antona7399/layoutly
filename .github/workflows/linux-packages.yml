@@ -82,6 +82,7 @@ jobs:
 
   fedora:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Build Fedora package
@@ -99,7 +100,7 @@ jobs:
               dnf install -y \
                 cmake curl gcc gcc-c++ gtk4-devel make \
                 fcitx5-devel \
-                libxkbcommon-devel pkgconf-pkg-config qqc2-desktop-style \
+                libxkbcommon-devel pkgconf-pkg-config \
                 qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland-devel \
                 rpm-build
               /repo/packaging/fedora/build.sh "$VERSION"

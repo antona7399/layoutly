@@ -1,4 +1,5 @@
 %{!?pkg_version:%global pkg_version 0.2.0}
+%global debug_package %{nil}
 
 Name:           layoutly
 Version:        %{pkg_version}
