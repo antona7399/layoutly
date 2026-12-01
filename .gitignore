@@ -5,3 +5,6 @@ __pycache__/
 *.so
 *.pkg.tar.*
 *.src.tar.*
+/pkgbuild/src/
+/pkgbuild/pkg/
+/pkgbuild/layoutly-source/
