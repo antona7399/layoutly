@@ -1,0 +1,55 @@
+pkgname=layoutly
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Automatic Russian and English keyboard layout correction"
+arch=('x86_64' 'aarch64')
+url="https://github.com/antona7399/layoutly"
+license=('MIT')
+depends=(
+    'fcitx5'
+    'gtk4'
+    'ibus'
+    'python-gobject'
+    'qt6-base'
+    'qt6-declarative'
+    'qt6-quickcontrols2'
+    'qqc2-desktop-style'
+)
+makedepends=('cmake' 'gcc' 'git' 'make' 'pkgconf' 'qt6-base' 'qt6-declarative' 'qt6-quickcontrols2')
+source=("${pkgname}::git+${url}.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+    cd "${srcdir}/${pkgname}"
+    cmake -S ime/fcitx5 -B build/fcitx \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build build/fcitx --parallel
+
+    mkdir -p build/qt
+    cd build/qt
+    qmake6 "${srcdir}/${pkgname}/layoutly.pro"
+    make --jobs
+
+    cd "${srcdir}/${pkgname}"
+    gcc -std=c11 -Wall -Wextra -Icore \
+        $(pkg-config --cflags gtk4) gnome/main.c \
+        -Lbuild/fcitx -llayoutly_core \
+        -Wl,-rpath,/usr/lib $(pkg-config --libs gtk4) \
+        -o build/layoutly-gnome
+}
+
+package() {
+    cd "${srcdir}/${pkgname}"
+    DESTDIR="${pkgdir}" cmake --install build/fcitx
+    install -Dm755 build/qt/layoutly-qt "${pkgdir}/usr/bin/layoutly-qt"
+    install -Dm755 build/layoutly-gnome "${pkgdir}/usr/bin/layoutly-gnome"
+    install -Dm755 pkgbuild/layoutly "${pkgdir}/usr/bin/layoutly"
+    install -Dm755 ime/ibus/engine.py "${pkgdir}/usr/lib/layoutly/ibus-engine"
+    install -Dm644 ime/ibus/layoutly.xml \
+        "${pkgdir}/usr/share/ibus/component/layoutly.xml"
+    install -Dm644 pkgbuild/layoutly.desktop \
+        "${pkgdir}/usr/share/applications/layoutly.desktop"
+    install -Dm644 pkgbuild/layoutly.svg \
+        "${pkgdir}/usr/share/icons/hicolor/scalable/apps/layoutly.svg"
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

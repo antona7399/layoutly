@@ -1,0 +1,7 @@
+/build/
+__pycache__/
+*.py[cod]
+*.o
+*.so
+*.pkg.tar.*
+*.src.tar.*

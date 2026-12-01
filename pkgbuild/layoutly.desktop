@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Layoutly
+Comment=Автоматически исправляет слова, набранные в неправильной раскладке
+Exec=layoutly
+Icon=layoutly
+Terminal=false
+Type=Application
+Categories=Utility;Accessibility;
+StartupNotify=true

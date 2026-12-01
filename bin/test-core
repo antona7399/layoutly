@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+mkdir -p "$ROOT/build"
+c++ -std=c++17 -Wall -Wextra -Werror \
+    "$ROOT/core/corrector.cpp" "$ROOT/tests/core_tests.cpp" \
+    -o "$ROOT/build/core_tests"
+"$ROOT/build/core_tests"

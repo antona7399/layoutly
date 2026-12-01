@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+sh "$ROOT/bin/test-core"
+python3 -m py_compile "$ROOT/ime/ibus/engine.py"
+cmake -S "$ROOT/ime/fcitx5" -B "$ROOT/build/fcitx-tests" \
+    -DCMAKE_BUILD_TYPE=Debug -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build "$ROOT/build/fcitx-tests" --parallel "$(nproc)"
+if pkg-config --exists gtk4; then
+    "$ROOT/bin/build"
+fi

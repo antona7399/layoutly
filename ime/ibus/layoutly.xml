@@ -1,0 +1,20 @@
+<component>
+  <name>org.freedesktop.IBus.Layoutly</name>
+  <description>Automatic Russian and English layout correction</description>
+  <exec>/usr/lib/layoutly/ibus-engine</exec>
+  <version>0.1.0</version>
+  <author>Layoutly contributors</author>
+  <license>MIT</license>
+  <engines>
+    <engine>
+      <name>layoutly</name>
+      <longname>Layoutly</longname>
+      <description>Correct words typed using the wrong keyboard layout</description>
+      <language>ru</language>
+      <license>MIT</license>
+      <author>Layoutly contributors</author>
+      <icon>input-keyboard</icon>
+      <rank>99</rank>
+    </engine>
+  </engines>
+</component>

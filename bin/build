@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+mkdir -p "$ROOT/build/fcitx" "$ROOT/build/qt" "$ROOT/build/bin"
+
+cmake -S "$ROOT/ime/fcitx5" -B "$ROOT/build/fcitx" \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build "$ROOT/build/fcitx" --parallel "$(nproc)"
+
+cd "$ROOT/build/qt"
+qmake6 "$ROOT/layoutly.pro"
+make -j"$(nproc)"
+cp "$ROOT/build/qt/layoutly-qt" "$ROOT/build/bin/layoutly-qt"
+
+gcc -std=c11 -Wall -Wextra -I"$ROOT/core" \
+    $(pkg-config --cflags gtk4) "$ROOT/gnome/main.c" \
+    -L"$ROOT/build/fcitx" -llayoutly_core \
+    -Wl,-rpath,"$ROOT/build/fcitx" $(pkg-config --libs gtk4) \
+    -o "$ROOT/build/bin/layoutly-gnome"
+
+echo "Built $ROOT/build/bin/layoutly-qt and $ROOT/build/bin/layoutly-gnome"
