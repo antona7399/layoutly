@@ -1,0 +1,12 @@
+[Unit]
+Description=AutoEdit system tray
+After=graphical-session.target
+
+[Service]
+Type=simple
+Environment=XDG_CURRENT_DESKTOP=Hyprland
+ExecStart=/usr/bin/layoutly --background --hyprland
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

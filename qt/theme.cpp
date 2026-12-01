@@ -7,7 +7,9 @@
 #include <QStandardPaths>
 
 Theme::Theme(QObject *parent) : QObject(parent) {
-    m_kde = qEnvironmentVariable("XDG_CURRENT_DESKTOP").toLower().contains("kde");
+    const auto desktop = qEnvironmentVariable(
+        "LAYOUTLY_DESKTOP", qEnvironmentVariable("XDG_CURRENT_DESKTOP")).toLower();
+    m_kde = desktop.contains("kde");
     m_path = QDir::homePath() + "/.local/state/omarchy/current/theme/colors.toml";
     m_timer.setInterval(1000);
     connect(&m_timer, &QTimer::timeout, this, &Theme::reload);

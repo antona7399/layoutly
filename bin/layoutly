@@ -2,12 +2,7 @@
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-case "$XDG_CURRENT_DESKTOP" in
-    *GNOME*|*gnome*)
-        exec "$ROOT/build/bin/layoutly-gnome" "$@"
-        ;;
-    *)
-        exec env LD_LIBRARY_PATH="$ROOT/build/fcitx${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-            "$ROOT/build/bin/layoutly-qt" "$@"
-        ;;
-esac
+LAYOUTLY_BIN_DIR="$ROOT/build/bin" \
+LAYOUTLY_CORE_LIBDIR="$ROOT/build/fcitx" \
+LAYOUTLY_LAUNCHER="$ROOT/pkgbuild/layoutly" \
+    exec "$ROOT/pkgbuild/layoutly" "$@"

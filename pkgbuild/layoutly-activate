@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+case "${XDG_CURRENT_DESKTOP:-}" in
+    *GNOME*|*gnome*)
+        /usr/bin/layoutly --background --auto &
+        exec /usr/bin/ibus engine layoutly
+        ;;
+    *KDE*|*Plasma*|*plasma*)
+        /usr/bin/layoutly --background --auto &
+        exec /usr/bin/fcitx5-remote -s layoutly
+        ;;
+    *HYPRLAND*|*Hyprland*|*hyprland*)
+        exec /usr/bin/fcitx5-remote -s layoutly
+        ;;
+    *)
+        echo "AutoEdit does not recognize this desktop environment." >&2
+        exit 1
+        ;;
+esac

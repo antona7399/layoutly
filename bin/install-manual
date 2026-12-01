@@ -6,12 +6,22 @@ ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 
 sudo cmake --install "$ROOT/build/fcitx" --prefix /usr
 sudo install -Dm755 "$ROOT/build/qt/layoutly-qt" /usr/bin/layoutly-qt
+sudo install -Dm755 "$ROOT/build/tray/layoutly-tray" /usr/bin/layoutly-tray
 sudo install -Dm755 "$ROOT/build/bin/layoutly-gnome" /usr/bin/layoutly-gnome
 sudo install -Dm755 "$ROOT/pkgbuild/layoutly" /usr/bin/layoutly
+sudo install -Dm755 "$ROOT/pkgbuild/layoutly-activate" \
+    /usr/bin/layoutly-activate
 sudo install -Dm755 "$ROOT/ime/ibus/engine.py" /usr/lib/layoutly/ibus-engine
 sudo install -Dm644 "$ROOT/ime/ibus/layoutly.xml" \
     /usr/share/ibus/component/layoutly.xml
-sudo install -Dm644 "$ROOT/pkgbuild/layoutly.desktop" \
-    /usr/share/applications/layoutly.desktop
+sudo install -Dm644 "$ROOT/pkgbuild/layoutly-activate.service" \
+    /usr/lib/systemd/user/layoutly-activate.service
+sudo install -Dm644 "$ROOT/pkgbuild/layoutly-tray.service" \
+    /usr/lib/systemd/user/layoutly-tray.service
+
+for desktop in layoutly layoutly-gnome layoutly-hyprland layoutly-kde-plasma; do
+    sudo install -Dm644 "$ROOT/pkgbuild/$desktop.desktop" \
+        "/usr/share/applications/$desktop.desktop"
+done
 sudo install -Dm644 "$ROOT/pkgbuild/layoutly.svg" \
     /usr/share/icons/hicolor/scalable/apps/layoutly.svg

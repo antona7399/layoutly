@@ -1,14 +1,14 @@
 <component>
   <name>org.freedesktop.IBus.Layoutly</name>
-  <description>Automatic Russian and English layout correction</description>
+  <description>AutoEdit keyboard layout and spelling correction</description>
   <exec>/usr/lib/layoutly/ibus-engine</exec>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <author>Layoutly contributors</author>
   <license>MIT</license>
   <engines>
     <engine>
       <name>layoutly</name>
-      <longname>Layoutly</longname>
+      <longname>AutoEdit</longname>
       <description>Correct words typed using the wrong keyboard layout</description>
       <language>ru</language>
       <license>MIT</license>

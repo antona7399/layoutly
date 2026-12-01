@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AutoEdit — GNOME
+Comment=Keyboard layout correction for GNOME with IBus
+Exec=layoutly --gnome
+Icon=layoutly
+Terminal=false
+Categories=Utility;Accessibility;

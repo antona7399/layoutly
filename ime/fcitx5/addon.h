@@ -17,10 +17,17 @@ public:
     void process(InputContext &context, KeyEvent &event);
     void flush(InputContext &context);
     void discard(InputContext &context);
+    void clearUndo();
+    bool undo(InputContext &context, KeyEvent &event);
 
 private:
+    bool hotkey(InputContext &context, KeyEvent &event);
+    bool correctSpellingAtCursor(InputContext &context);
     void updatePreedit(InputContext &context);
+    bool commitWord(InputContext &context, const std::string &delimiter);
     std::string buffer_;
+    std::string undoOriginal_;
+    std::string undoSuffix_;
 };
 
 class LayoutlyEngine : public InputMethodEngineV3 {

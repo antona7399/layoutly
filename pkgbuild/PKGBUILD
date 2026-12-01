@@ -1,35 +1,48 @@
 pkgname=layoutly
-pkgver=0.1.2
+pkgver=0.2.0
 pkgrel=1
-pkgdesc="Automatic Russian and English keyboard layout correction"
+pkgdesc="Keyboard layout correction for Hyprland, GNOME, and KDE Plasma"
 arch=('x86_64' 'aarch64')
 url="https://github.com/antona7399/layoutly"
 license=('MIT')
 depends=(
     'fcitx5'
     'gtk4'
+    'hunspell'
     'ibus'
     'python-gobject'
     'qt6-base'
     'qt6-declarative'
+    'qt6-wayland'
     'qqc2-desktop-style'
+    'xkbcommon'
 )
-makedepends=('cmake' 'gcc' 'git' 'make' 'pkgconf' 'qt6-base' 'qt6-declarative')
-source=("${pkgname}-source::git+${url}.git#tag=v${pkgver}")
+optdepends=(
+    'gnome-shell-extension-appindicator: show the tray icon in GNOME Shell'
+    'polkit: install Hunspell dictionaries from the settings window'
+)
+makedepends=('cmake' 'gcc' 'make' 'pkgconf')
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
 sha256sums=('SKIP')
 
 build() {
-    cd "${srcdir}/${pkgname}-source"
+    cd "${srcdir}/${pkgname}-${pkgver}"
+
     cmake -S ime/fcitx5 -B build/fcitx \
         -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
     cmake --build build/fcitx --parallel
 
     mkdir -p build/qt
     cd build/qt
-    qmake6 "${srcdir}/${pkgname}-source/layoutly.pro"
+    qmake6 "${srcdir}/${pkgname}-${pkgver}/layoutly.pro"
     make --jobs
 
-    cd "${srcdir}/${pkgname}-source"
+    mkdir -p "${srcdir}/${pkgname}-${pkgver}/build/tray"
+    cd "${srcdir}/${pkgname}-${pkgver}/build/tray"
+    qmake6 "${srcdir}/${pkgname}-${pkgver}/qt/tray.pro"
+    make --jobs
+
+    cd "${srcdir}/${pkgname}-${pkgver}"
     gcc -std=c11 -Wall -Wextra -Icore \
         $(pkg-config --cflags gtk4) gnome/main.c \
         -Lbuild/fcitx -llayoutly_core \
@@ -38,17 +51,29 @@ build() {
 }
 
 package() {
-    cd "${srcdir}/${pkgname}-source"
+    cd "${srcdir}/${pkgname}-${pkgver}"
     DESTDIR="${pkgdir}" cmake --install build/fcitx
+
     install -Dm755 build/qt/layoutly-qt "${pkgdir}/usr/bin/layoutly-qt"
+    install -Dm755 build/tray/layoutly-tray "${pkgdir}/usr/bin/layoutly-tray"
     install -Dm755 build/layoutly-gnome "${pkgdir}/usr/bin/layoutly-gnome"
-    install -Dm755 pkgbuild/layoutly-launcher "${pkgdir}/usr/bin/layoutly"
+    install -Dm755 pkgbuild/layoutly "${pkgdir}/usr/bin/layoutly"
+    install -Dm755 pkgbuild/layoutly-activate \
+        "${pkgdir}/usr/bin/layoutly-activate"
     install -Dm755 ime/ibus/engine.py "${pkgdir}/usr/lib/layoutly/ibus-engine"
     install -Dm644 ime/ibus/layoutly.xml \
         "${pkgdir}/usr/share/ibus/component/layoutly.xml"
-    install -Dm644 pkgbuild/layoutly.desktop \
-        "${pkgdir}/usr/share/applications/layoutly.desktop"
+    install -Dm644 pkgbuild/layoutly-activate.service \
+        "${pkgdir}/usr/lib/systemd/user/layoutly-activate.service"
+    install -Dm644 pkgbuild/layoutly-tray.service \
+        "${pkgdir}/usr/lib/systemd/user/layoutly-tray.service"
+
+    for desktop in layoutly layoutly-gnome layoutly-hyprland layoutly-kde-plasma; do
+        install -Dm644 "pkgbuild/${desktop}.desktop" \
+            "${pkgdir}/usr/share/applications/${desktop}.desktop"
+    done
     install -Dm644 pkgbuild/layoutly.svg \
         "${pkgdir}/usr/share/icons/hicolor/scalable/apps/layoutly.svg"
     install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
 }

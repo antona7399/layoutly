@@ -4,6 +4,9 @@ set -eu
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 mkdir -p "$ROOT/build"
 c++ -std=c++17 -Wall -Wextra -Werror \
-    "$ROOT/core/corrector.cpp" "$ROOT/tests/core_tests.cpp" \
+    "$ROOT/core/corrector.cpp" "$ROOT/core/layouts.cpp" \
+    "$ROOT/core/spellcheck.cpp" "$ROOT/core/settings.cpp" \
+    "$ROOT/tests/core_tests.cpp" \
+    $(pkg-config --cflags --libs xkbcommon) \
     -o "$ROOT/build/core_tests"
 "$ROOT/build/core_tests"

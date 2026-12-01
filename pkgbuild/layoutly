@@ -1,0 +1,71 @@
+#!/bin/sh
+set -eu
+
+bin_dir="${LAYOUTLY_BIN_DIR:-/usr/bin}"
+mode=auto
+no_tray=0
+background=0
+mode_argument=--auto
+while [ "$#" -gt 0 ]; do
+   case "$1" in
+       --gnome) mode=gnome; mode_argument=--gnome; shift ;;
+       --hyprland) mode=hyprland; mode_argument=--hyprland; shift ;;
+       --kde-plasma) mode=kde-plasma; mode_argument=--kde-plasma; shift ;;
+       --auto) mode=auto; mode_argument=--auto; shift ;;
+       --background) background=1; shift ;;
+       --no-tray) no_tray=1; shift ;;
+       --help|-h)
+           echo "Usage: layoutly [--auto|--gnome|--hyprland|--kde-plasma] [--background] [--no-tray]"
+           exit 0
+           ;;
+       *) break ;;
+   esac
+done
+
+if [ "$background" -eq 1 ] && [ "$no_tray" -eq 1 ]; then
+   echo "--background cannot be combined with --no-tray." >&2
+   exit 2
+fi
+
+if [ "$mode" = auto ]; then
+   desktop="${XDG_CURRENT_DESKTOP:-}"
+   case "$desktop" in
+       *GNOME*|*gnome*) mode=gnome; mode_argument=--gnome ;;
+       *KDE*|*Plasma*|*plasma*) mode=kde-plasma; mode_argument=--kde-plasma ;;
+       *Hyprland*|*hyprland*) mode=hyprland; mode_argument=--hyprland ;;
+       *)
+           echo "Layoutly cannot detect the desktop environment. Choose one:" >&2
+           echo "  layoutly --gnome | --hyprland | --kde-plasma" >&2
+           exit 2
+           ;;
+   esac
+fi
+
+if [ "$background" -eq 1 ]; then
+   exec "$bin_dir/layoutly-tray" "$mode_argument"
+fi
+
+if [ "$no_tray" -eq 0 ]; then
+   "$bin_dir/layoutly-tray" "$mode_argument" >/dev/null 2>&1 &
+fi
+
+case "$mode" in
+   gnome)
+       export LAYOUTLY_DESKTOP=GNOME
+       exec "$bin_dir/layoutly-gnome" "$@"
+       ;;
+   hyprland)
+       desktop_name=Hyprland
+       desktop_id=layoutly-hyprland
+       ;;
+   kde-plasma)
+       desktop_name=KDE
+       desktop_id=layoutly-kde-plasma
+       ;;
+esac
+
+if [ -n "${LAYOUTLY_CORE_LIBDIR:-}" ]; then
+   export LD_LIBRARY_PATH="$LAYOUTLY_CORE_LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+exec env LAYOUTLY_DESKTOP="$desktop_name" LAYOUTLY_DESKTOP_FILE="$desktop_id" \
+   "$bin_dir/layoutly-qt" "$@"

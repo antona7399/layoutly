@@ -3,6 +3,11 @@ set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 sh "$ROOT/bin/test-core"
+mkdir -p "$ROOT/build/portable-tests"
+cd "$ROOT/build/portable-tests"
+qmake6 "$ROOT/portable/corrector_tests.pro"
+make --jobs
+./corrector-tests
 python3 -m py_compile "$ROOT/ime/ibus/engine.py"
 cmake -S "$ROOT/ime/fcitx5" -B "$ROOT/build/fcitx-tests" \
     -DCMAKE_BUILD_TYPE=Debug -DCMAKE_INSTALL_PREFIX=/usr

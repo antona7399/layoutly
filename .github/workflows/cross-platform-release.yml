@@ -1,0 +1,114 @@
+name: Cross-platform builds
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.artifact }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            kind: windows
+            qt_arch: win64_msvc2022_64
+            artifact: AutoEdit-windows-x64.zip
+          - os: macos-15-intel
+            kind: macos
+            qt_arch: clang_64
+            artifact: AutoEdit-macos-x64.dmg
+          - os: macos-15
+            kind: macos
+            qt_arch: arm64
+            artifact: AutoEdit-macos-arm64.dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: ${{ matrix.kind == 'windows' && 'windows' || 'mac' }}
+          target: desktop
+          arch: ${{ matrix.qt_arch }}
+
+      - if: matrix.kind == 'windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - if: matrix.kind == 'windows'
+        name: Build Windows app and tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/portable, build/portable-tests | Out-Null
+          Push-Location build/portable
+          qmake ../../portable/autoedit-portable.pro
+          nmake
+          New-Item -ItemType Directory -Force artifact | Out-Null
+          windeployqt --release --dir artifact AutoEdit.exe
+          Copy-Item AutoEdit.exe artifact/AutoEdit.exe
+          Compress-Archive -Path artifact/* -DestinationPath AutoEdit-windows-x64.zip -Force
+          Pop-Location
+          Push-Location build/portable-tests
+          qmake ../../portable/corrector_tests.pro
+          nmake
+          ./corrector-tests.exe
+          Pop-Location
+
+      - if: matrix.kind == 'macos'
+        name: Build macOS app and tests
+        shell: bash
+        run: |
+          mkdir -p build/portable build/portable-tests
+          cd build/portable
+          qmake ../../portable/autoedit-portable.pro
+          make -j"$(sysctl -n hw.ncpu)"
+          macdeployqt AutoEdit.app
+          mkdir -p artifact
+          cp -R AutoEdit.app artifact/
+          ln -s /Applications artifact/Applications
+          hdiutil create -volname AutoEdit -srcfolder artifact -ov -format UDZO \
+            "$GITHUB_WORKSPACE/build/portable/${{ matrix.artifact }}"
+          cd ../portable-tests
+          qmake ../../portable/corrector_tests.pro
+          make -j"$(sysctl -n hw.ncpu)"
+          ./corrector-tests
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: build/portable/${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release-assets/* \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release-assets/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "AutoEdit $GITHUB_REF_NAME" \
+              --generate-notes
+          fi

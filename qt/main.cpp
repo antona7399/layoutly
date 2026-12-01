@@ -5,6 +5,7 @@
 #include <QQuickStyle>
 #include <QTimer>
 #include <QDebug>
+#include <QFileInfo>
 
 #include "backend.h"
 #include "theme.h"
@@ -19,11 +20,16 @@ int main(int argc, char *argv[]) {
         qputenv("QT_QPA_PLATFORM", "offscreen");
 
     QGuiApplication app(argc, argv);
-    app.setApplicationName("layoutly");
-    app.setApplicationVersion("0.1.0");
-    app.setDesktopFileName("layoutly");
+    const QString appId = qEnvironmentVariable(
+        "LAYOUTLY_DESKTOP_FILE",
+        QFileInfo(app.applicationFilePath()).completeBaseName());
+    app.setApplicationName(appId);
+    app.setApplicationVersion("0.2.0");
+    app.setDesktopFileName(appId);
 
-    const QString desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP").toLower();
+    const QString desktop =
+        qEnvironmentVariable("LAYOUTLY_DESKTOP",
+                             qEnvironmentVariable("XDG_CURRENT_DESKTOP")).toLower();
     if (desktop.contains("kde")) {
         QQuickStyle::setStyle("org.kde.desktop");
     } else {

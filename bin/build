@@ -2,7 +2,7 @@
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-mkdir -p "$ROOT/build/fcitx" "$ROOT/build/qt" "$ROOT/build/bin"
+mkdir -p "$ROOT/build/fcitx" "$ROOT/build/qt" "$ROOT/build/tray" "$ROOT/build/bin"
 
 cmake -S "$ROOT/ime/fcitx5" -B "$ROOT/build/fcitx" \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -13,10 +13,15 @@ qmake6 "$ROOT/layoutly.pro"
 make -j"$(nproc)"
 cp "$ROOT/build/qt/layoutly-qt" "$ROOT/build/bin/layoutly-qt"
 
+cd "$ROOT/build/tray"
+qmake6 "$ROOT/qt/tray.pro"
+make -j"$(nproc)"
+cp "$ROOT/build/tray/layoutly-tray" "$ROOT/build/bin/layoutly-tray"
+
 gcc -std=c11 -Wall -Wextra -I"$ROOT/core" \
     $(pkg-config --cflags gtk4) "$ROOT/gnome/main.c" \
     -L"$ROOT/build/fcitx" -llayoutly_core \
     -Wl,-rpath,"$ROOT/build/fcitx" $(pkg-config --libs gtk4) \
     -o "$ROOT/build/bin/layoutly-gnome"
 
-echo "Built $ROOT/build/bin/layoutly-qt and $ROOT/build/bin/layoutly-gnome"
+echo "Built Qt, tray, and GNOME interfaces in $ROOT/build/bin"

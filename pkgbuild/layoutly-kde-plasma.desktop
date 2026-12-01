@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AutoEdit — KDE Plasma
+Comment=Keyboard layout correction for KDE Plasma with Fcitx5
+Exec=layoutly --kde-plasma
+Icon=layoutly
+Terminal=false
+Categories=Utility;Accessibility;

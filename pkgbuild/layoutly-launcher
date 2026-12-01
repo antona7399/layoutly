@@ -1,7 +1,0 @@
-#!/bin/sh
-set -eu
-
-case "$XDG_CURRENT_DESKTOP" in
-    *GNOME*|*gnome*) exec /usr/bin/layoutly-gnome "$@" ;;
-    *) exec /usr/bin/layoutly-qt "$@" ;;
-esac

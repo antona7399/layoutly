@@ -1,12 +1,11 @@
 #include "corrector.h"
 
 #include "c_api.h"
+#include "layouts.h"
+#include "spellcheck.h"
+#include "settings.h"
 
 #include <algorithm>
-#include <cstring>
-#include <cstdlib>
-#include <filesystem>
-#include <fstream>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -84,38 +83,6 @@ char32_t lower(char32_t value) {
     return value;
 }
 
-constexpr std::u32string_view englishLower = U"qwertyuiop[]asdfghjkl;'zxcvbnm,./`";
-constexpr std::u32string_view russianLower = U"йцукенгшщзхъфывапролджэячсмитьбю.ё";
-constexpr std::u32string_view englishUpper = U"QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>?~";
-constexpr std::u32string_view russianUpper = U"ЙЦУКЕНГШЩЗХЪФЫВАПРОЛДЖЭЯЧСМИТЬБЮ,Ё";
-
-static_assert(englishLower.size() == russianLower.size());
-static_assert(englishUpper.size() == russianUpper.size());
-
-Codepoints mapLayout(const Codepoints &input, bool toRussian) {
-    Codepoints result;
-    result.reserve(input.size());
-    const auto &fromLower = toRussian ? englishLower : russianLower;
-    const auto &toLower = toRussian ? russianLower : englishLower;
-    const auto &fromUpper = toRussian ? englishUpper : russianUpper;
-    const auto &toUpper = toRussian ? russianUpper : englishUpper;
-
-    for (const char32_t character : input) {
-        const auto lowerIt = fromLower.find(character);
-        if (lowerIt != std::u32string_view::npos) {
-            result.push_back(toLower[lowerIt]);
-            continue;
-        }
-        const auto upperIt = fromUpper.find(character);
-        if (upperIt != std::u32string_view::npos) {
-            result.push_back(toUpper[upperIt]);
-            continue;
-        }
-        result.push_back(character);
-    }
-    return result;
-}
-
 bool isRussian(const Codepoints &word) {
     return std::any_of(word.begin(), word.end(), [](char32_t c) {
         return (c >= 0x0400 && c <= 0x04FF);
@@ -171,24 +138,100 @@ bool contains(const std::unordered_set<std::string> &words, const std::string &w
     return words.find(word) != words.end();
 }
 
+std::string layoutName(const std::string &layout) {
+    const auto variant = layout.find('+');
+    return layout.substr(0, variant);
+}
+
+bool isKnownForLayout(const std::string &layout, const std::string &word,
+                      const std::vector<std::string> &userWords) {
+    const auto name = layoutName(layout);
+    if (name == "ru" && contains(russianWords(), word))
+        return true;
+    if ((name == "us" || name == "gb" || name == "en") &&
+        contains(englishWords(), word))
+        return true;
+    return std::any_of(userWords.begin(), userWords.end(), [&](const auto &candidate) {
+        return normalized(decodeUtf8(candidate)) == word;
+    });
+}
+
+bool isException(const std::vector<std::string> &exceptions, const std::string &word) {
+    return std::any_of(exceptions.begin(), exceptions.end(), [&](const auto &candidate) {
+        return normalized(decodeUtf8(candidate)) == word;
+    });
+}
+
+bool isUserWord(const std::vector<std::string> &words, const std::string &word) {
+    return std::any_of(words.begin(), words.end(), [&](const auto &candidate) {
+        return normalized(decodeUtf8(candidate)) == word;
+    });
+}
+
+bool copyBuffer(const std::string &value, char *output, size_t outputSize) {
+    if (!output || outputSize == 0 || value.size() + 1 > outputSize)
+        return false;
+    std::copy(value.begin(), value.end(), output);
+    output[value.size()] = '\0';
+    return true;
+}
+
 }
 
 std::string correctWord(const std::string &word) {
+    return correctWordWithSettings(word, "us", "ru", 0, {}, {});
+}
+
+std::string correctWordWithSettings(const std::string &word,
+                                    const std::string &firstLayout,
+                                    const std::string &secondLayout,
+                                    int direction,
+                                    const std::vector<std::string> &words,
+                                    const std::vector<std::string> &exceptions) {
     const auto codepoints = decodeUtf8(word);
-    if (codepoints.empty() || codepoints.size() > 64)
+    if (codepoints.empty() || codepoints.size() > 64 || direction < 0 || direction > 2)
         return word;
 
-    const bool sourceRussian = isRussian(codepoints);
-    const auto mapped = mapLayout(codepoints, !sourceRussian);
     const auto sourceNormalized = normalized(codepoints);
-    const auto mappedNormalized = normalized(mapped);
+    if (isException(exceptions, sourceNormalized))
+        return word;
 
-    const bool sourceKnown = sourceRussian ? contains(russianWords(), sourceNormalized)
-                                           : contains(englishWords(), sourceNormalized);
-    const bool mappedKnown = sourceRussian ? contains(englishWords(), mappedNormalized)
-                                           : contains(russianWords(), mappedNormalized);
-    if (!sourceKnown && mappedKnown)
-        return encodeUtf8(mapped);
+    const auto firstToSecond = mapWordBetweenLayouts(word, firstLayout, secondLayout);
+    const auto secondToFirst = mapWordBetweenLayouts(word, secondLayout, firstLayout);
+    const auto firstToSecondNormalized = normalized(decodeUtf8(firstToSecond));
+    const auto secondToFirstNormalized = normalized(decodeUtf8(secondToFirst));
+    const bool sourceFirstIsRussian = layoutName(firstLayout) == "ru";
+    const bool sourceSecondIsRussian = layoutName(secondLayout) == "ru";
+    const bool containsCyrillic = isRussian(codepoints);
+
+    bool firstToSecondKnown =
+        !isKnownForLayout(firstLayout, sourceNormalized, words) &&
+        isKnownForLayout(secondLayout, firstToSecondNormalized, words);
+    bool secondToFirstKnown =
+        !isKnownForLayout(secondLayout, sourceNormalized, words) &&
+        isKnownForLayout(firstLayout, secondToFirstNormalized, words);
+
+    if (sourceFirstIsRussian != sourceSecondIsRussian && containsCyrillic) {
+        if (sourceFirstIsRussian)
+            secondToFirstKnown = false;
+        else
+            firstToSecondKnown = false;
+    } else if (sourceFirstIsRussian != sourceSecondIsRussian && !containsCyrillic) {
+        if (sourceFirstIsRussian)
+            firstToSecondKnown = false;
+        else
+            secondToFirstKnown = false;
+    }
+
+    if (direction == 1)
+        secondToFirstKnown = false;
+    else if (direction == 2)
+        firstToSecondKnown = false;
+
+    if (firstToSecondKnown && firstToSecond != word && !secondToFirstKnown)
+        return firstToSecond;
+    if (secondToFirstKnown && secondToFirst != word && !firstToSecondKnown)
+        return secondToFirst;
     return word;
 }
 
@@ -197,68 +240,49 @@ std::string correctWord(const std::string &word) {
 extern "C" int layoutly_correct_word(const char *input, char *output, size_t output_size) {
     if (!input || !output || output_size == 0)
         return 0;
-    const std::string corrected = layoutly::correctWord(input);
-    if (corrected.size() + 1 > output_size)
-        return 0;
-    std::memcpy(output, corrected.c_str(), corrected.size() + 1);
-    return 1;
-}
-
-namespace {
-
-std::filesystem::path settingsPath() {
-    if (const char *configHome = std::getenv("XDG_CONFIG_HOME"); configHome && *configHome)
-        return std::filesystem::path(configHome) / "layoutly" / "settings.ini";
-    if (const char *home = std::getenv("HOME"); home && *home)
-        return std::filesystem::path(home) / ".config" / "layoutly" / "settings.ini";
-    return {};
-}
-
-}
-
-extern "C" int layoutly_is_enabled(void) {
-    const auto path = settingsPath();
-    if (path.empty())
-        return 1;
-
-    std::ifstream settings(path);
-    std::string line;
-    while (std::getline(settings, line)) {
-        if (line == "enabled=0")
+    const auto settings = layoutly::readSettings();
+    char first[128] = {};
+    char second[128] = {};
+    const auto layouts = layoutly::detectKeyboardLayouts();
+    if (settings.firstLayout.empty() || settings.secondLayout.empty() ||
+        std::none_of(layouts.begin(), layouts.end(), [&](const auto &layout) {
+            return layout.id() == settings.firstLayout;
+        }) ||
+        std::none_of(layouts.begin(), layouts.end(), [&](const auto &layout) {
+            return layout.id() == settings.secondLayout;
+        })) {
+        if (layouts.size() < 2)
+            return layoutly::copyBuffer(input, output, output_size);
+        const auto firstLayout = layouts[0].id();
+        const auto secondLayout = layouts[1].id();
+        if (firstLayout.size() >= sizeof(first) || secondLayout.size() >= sizeof(second))
             return 0;
-        if (line == "enabled=1")
-            return 1;
-    }
-    return 1;
-}
-
-extern "C" int layoutly_set_enabled(int enabled) {
-    const auto path = settingsPath();
-    if (path.empty())
-        return 0;
-
-    std::error_code error;
-    std::filesystem::create_directories(path.parent_path(), error);
-    if (error)
-        return 0;
-
-    const auto temporary = path.string() + ".tmp";
-    {
-        std::ofstream settings(temporary, std::ios::trunc);
-        if (!settings)
+        std::copy(firstLayout.begin(), firstLayout.end(), first);
+        std::copy(secondLayout.begin(), secondLayout.end(), second);
+    } else {
+        if (settings.firstLayout.size() >= sizeof(first) ||
+            settings.secondLayout.size() >= sizeof(second))
             return 0;
-        settings << "enabled=" << (enabled ? 1 : 0) << '\n';
-        settings.flush();
-        settings.close();
-        if (!settings) {
-            std::filesystem::remove(temporary);
-            return 0;
-        }
+        std::copy(settings.firstLayout.begin(), settings.firstLayout.end(), first);
+        std::copy(settings.secondLayout.begin(), settings.secondLayout.end(), second);
     }
-    std::filesystem::rename(temporary, path, error);
-    if (error) {
-        std::filesystem::remove(temporary);
-        return 0;
+    auto corrected = layoutly::correctWordWithSettings(
+        input, first, second, settings.direction, settings.words, settings.exceptions);
+    const auto normalizedCorrected =
+        layoutly::normalized(layoutly::decodeUtf8(corrected));
+    if (settings.spellAutocorrectEnabled &&
+        !layoutly::isException(settings.exceptions, normalizedCorrected) &&
+        !layoutly::isUserWord(settings.words, normalizedCorrected)) {
+        const auto firstLocale = settings.firstDictionary.empty()
+            ? layoutly::dictionaryLocaleForLayout(first)
+            : settings.firstDictionary;
+        const auto secondLocale = settings.secondDictionary.empty()
+            ? layoutly::dictionaryLocaleForLayout(second)
+            : settings.secondDictionary;
+        const auto suggestion =
+            layoutly::spellingSuggestion(corrected, firstLocale, secondLocale);
+        if (!suggestion.empty())
+            corrected = suggestion;
     }
-    return 1;
+    return layoutly::copyBuffer(corrected, output, output_size);
 }

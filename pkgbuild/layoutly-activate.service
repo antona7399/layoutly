@@ -1,0 +1,11 @@
+[Unit]
+Description=Select AutoEdit as the active input method
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+Environment=XDG_CURRENT_DESKTOP=Hyprland
+ExecStart=/usr/bin/layoutly-activate
+
+[Install]
+WantedBy=default.target
