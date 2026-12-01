@@ -23,11 +23,15 @@ tar -xzf "$archive" -C /tmp
 package_dir="$stage_dir/DEBIAN"
 mkdir -p "$package_dir"
 
-shared_objects=()
+shared_objects=(
+    -e "$stage_dir/usr/bin/layoutly-qt"
+    -e "$stage_dir/usr/bin/layoutly-tray"
+    -e "$stage_dir/usr/bin/layoutly-gnome"
+)
 while IFS= read -r -d '' file; do
     shared_objects+=(-e "$file")
-done < <(find "$stage_dir/usr/bin" "$stage_dir/usr/$libdir" -type f \
-    \( -perm -111 -o -name '*.so' -o -name '*.so.*' \) -print0)
+done < <(find "$stage_dir/usr/lib" -type f \
+    \( -name '*.so' -o -name '*.so.*' \) -print0)
 
 library_paths="$(
     for ((i = 1; i < ${#shared_objects[@]}; i += 2)); do
