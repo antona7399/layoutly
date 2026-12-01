@@ -32,10 +32,33 @@ AutoEdit использует установленные Hunspell-словари
 курсором (если приложение предоставляет surrounding text). Цвет и стиль
 подчёркивания настраиваются для проверки в интерфейсе AutoEdit.
 
-## Установка в Arch Linux
+## Установка в Linux
 
-Arch-пакет пока не опубликован. Чтобы собрать и установить
-единый Arch-пакет из исходников, установите инструменты сборки и выполните:
+Пакеты для Arch Linux, Debian/Ubuntu и Fedora доступны для x86_64 в
+[GitHub Releases](https://github.com/antona7399/layoutly/releases/tag/v0.2.0).
+
+**Arch Linux:**
+
+```sh
+sudo pacman -U https://github.com/antona7399/layoutly/releases/download/v0.2.0/layoutly-0.2.0-1-x86_64.pkg.tar.zst
+```
+
+**Debian 13 (trixie):**
+
+```sh
+curl -LO https://github.com/antona7399/layoutly/releases/download/v0.2.0/layoutly_0.2.0_amd64.deb
+sudo apt install ./layoutly_0.2.0_amd64.deb
+```
+
+**Fedora:**
+
+```sh
+sudo dnf install https://github.com/antona7399/layoutly/releases/download/v0.2.0/layoutly-0.2.0-1.x86_64.rpm
+```
+
+### Сборка Arch-пакета из исходников
+
+Чтобы собрать Arch-пакет вручную, установите инструменты сборки и выполните:
 
 ```sh
 sudo pacman -S --needed base-devel cmake git gtk4 ibus fcitx5 \
@@ -60,7 +83,7 @@ Intel и Apple Silicon. Сборка не подписана и не нотар�
 может потребовать открыть приложение через контекстное меню и выдать разрешение
 Accessibility в настройках приватности.
 
-Сборки Windows/macOS публикуются как отдельные assets в
+Сборки Windows, macOS и Linux публикуются как отдельные assets в
 [GitHub Releases](https://github.com/antona7399/layoutly/releases).
 
 ## Запуск и выбор окружения

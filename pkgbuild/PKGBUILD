@@ -1,5 +1,9 @@
 pkgname=layoutly
-pkgver=0.2.0
+pkgver="${LAYOUTLY_PKGVER:-0.2.0}"
+if [[ ! "$pkgver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "LAYOUTLY_PKGVER must be a semantic version: $pkgver" >&2
+    exit 2
+fi
 pkgrel=1
 pkgdesc="Keyboard layout correction for Hyprland, GNOME, and KDE Plasma"
 arch=('x86_64' 'aarch64')
