@@ -14,7 +14,7 @@
 
 ```sh
 sudo pacman -S --needed base-devel cmake git gtk4 ibus fcitx5 \
-  qt6-base qt6-declarative qt6-quickcontrols2 qqc2-desktop-style
+  qt6-base qt6-declarative qqc2-desktop-style
 ```
 
 Скачайте проект и соберите пакет:

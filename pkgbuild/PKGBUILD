@@ -1,5 +1,5 @@
 pkgname=layoutly
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="Automatic Russian and English keyboard layout correction"
 arch=('x86_64' 'aarch64')
@@ -12,10 +12,9 @@ depends=(
     'python-gobject'
     'qt6-base'
     'qt6-declarative'
-    'qt6-quickcontrols2'
     'qqc2-desktop-style'
 )
-makedepends=('cmake' 'gcc' 'git' 'make' 'pkgconf' 'qt6-base' 'qt6-declarative' 'qt6-quickcontrols2')
+makedepends=('cmake' 'gcc' 'git' 'make' 'pkgconf' 'qt6-base' 'qt6-declarative')
 source=("${pkgname}-source::git+${url}.git#tag=v${pkgver}")
 sha256sums=('SKIP')
 
