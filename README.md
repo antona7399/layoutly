@@ -8,7 +8,22 @@
 
 > **Ранняя версия:** встроен небольшой базовый словарь русских и английских слов. Исправление срабатывает, когда исходное слово не распознано, а его вариант в другой раскладке есть в словаре. Это пока не полноценная замена Punto Switcher для произвольных слов.
 
-## Установка в Arch Linux, включая Omarchy
+## Установка готового пакета в Arch Linux (x86_64)
+
+Установите runtime-зависимости, скачайте пакет из GitHub Release и установите его через pacman:
+
+```sh
+sudo pacman -S --needed fcitx5 gtk4 ibus python-gobject \
+  qt6-base qt6-declarative qqc2-desktop-style
+curl -fL -o layoutly-0.1.2-1-x86_64.pkg.tar.zst \
+  https://github.com/antona7399/layoutly/releases/download/v0.1.2/layoutly-0.1.2-1-x86_64.pkg.tar.zst
+echo '58b99d147542bfffe243e93f1a90a786cf96898598a71f30be839a2b08d82023  layoutly-0.1.2-1-x86_64.pkg.tar.zst' | sha256sum -c
+sudo pacman -U ./layoutly-0.1.2-1-x86_64.pkg.tar.zst
+```
+
+Для других архитектур соберите пакет из исходников, как описано ниже.
+
+## Сборка Arch-пакета из исходников
 
 Установите инструменты сборки и системные зависимости:
 
