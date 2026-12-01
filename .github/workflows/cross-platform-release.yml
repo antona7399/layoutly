@@ -24,11 +24,7 @@ jobs:
           - os: macos-15-intel
             kind: macos
             qt_arch: clang_64
-            artifact: AutoEdit-macos-x64.dmg
-          - os: macos-15
-            kind: macos
-            qt_arch: arm64
-            artifact: AutoEdit-macos-arm64.dmg
+            artifact: AutoEdit-macos-universal.dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -52,14 +48,14 @@ jobs:
           qmake ../../portable/autoedit-portable.pro
           nmake
           New-Item -ItemType Directory -Force artifact | Out-Null
-          windeployqt --release --dir artifact AutoEdit.exe
-          Copy-Item AutoEdit.exe artifact/AutoEdit.exe
+          windeployqt --release --dir artifact release/AutoEdit.exe
+          Copy-Item release/AutoEdit.exe artifact/AutoEdit.exe
           Compress-Archive -Path artifact/* -DestinationPath AutoEdit-windows-x64.zip -Force
           Pop-Location
           Push-Location build/portable-tests
           qmake ../../portable/corrector_tests.pro
           nmake
-          ./corrector-tests.exe
+          ./release/corrector-tests.exe
           Pop-Location
 
       - if: matrix.kind == 'macos'
